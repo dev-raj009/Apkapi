@@ -1,0 +1,288 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'ayushsingh112280@gmail.com' &&
+         request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid))
+      );
+    }
+
+    function isValidHttpsOrEmpty(url) {
+      return url is string && url.size() <= 1000 &&
+        (url == '' || url.matches('^https://.*'));
+    }
+
+    // --- Validation Helpers ---
+    function isValidInstitution(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.websiteUrl is string && data.websiteUrl.size() >= 8 && data.websiteUrl.size() <= 1000 &&
+             data.websiteUrl.matches('^https://.*') &&
+             data.customTitle is string && data.customTitle.size() >= 1 && data.customTitle.size() <= 100 &&
+             (!('logoUrl' in data) || isValidHttpsOrEmpty(data.logoUrl)) &&
+             (!('logoKey' in data) || (data.logoKey is string && data.logoKey.size() <= 60)) &&
+             data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128 &&
+             (!('categoryName' in data) || (data.categoryName is string && data.categoryName.size() <= 80)) &&
+             (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 160)) &&
+             (!('highlights' in data) || (data.highlights is list && data.highlights.size() <= 6 && (data.highlights.size() == 0 || data.highlights[0] is string))) &&
+             data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 10000 &&
+             data.enabled is bool &&
+             data.featured is bool &&
+             data.trending is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 240)) &&
+             (!('iconKey' in data) || (data.iconKey is string && data.iconKey.size() <= 60)) &&
+             data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 10000 &&
+             data.enabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('photoUrl' in data) || isValidHttpsOrEmpty(data.photoUrl)) &&
+             data.appearanceMode in ['light', 'dark', 'system'] &&
+             data.soundEnabled is bool &&
+             data.notificationsEnabled is bool &&
+             data.language in ['en', 'hi'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFavorite(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.institutionId is string && isValidId(data.institutionId) &&
+             data.institutionName is string && data.institutionName.size() >= 1 && data.institutionName.size() <= 100 &&
+             (!('institutionDescription' in data) || (data.institutionDescription is string && data.institutionDescription.size() <= 300)) &&
+             data.websiteUrl is string && data.websiteUrl.size() >= 8 && data.websiteUrl.size() <= 1000 &&
+             data.websiteUrl.matches('^https://.*') &&
+             data.customTitle is string && data.customTitle.size() >= 1 && data.customTitle.size() <= 100 &&
+             (!('logoUrl' in data) || isValidHttpsOrEmpty(data.logoUrl)) &&
+             (!('logoKey' in data) || (data.logoKey is string && data.logoKey.size() <= 60)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotificationItem(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
+             data.type in ['course', 'exam', 'tip', 'announcement'] &&
+             (!('destinationUrl' in data) || isValidHttpsOrEmpty(data.destinationUrl)) &&
+             (!('institutionId' in data) || (data.institutionId is string && data.institutionId.size() <= 128)) &&
+             data.enabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotificationState(data) {
+      return data.notificationId is string && isValidId(data.notificationId) &&
+             data.read is bool &&
+             data.dismissed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppSettings(data) {
+      return data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 60 &&
+             data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 120 &&
+             (!('logoUrl' in data) || isValidHttpsOrEmpty(data.logoUrl)) &&
+             (!('splashSoundEnabled' in data) || data.splashSoundEnabled is bool) &&
+             (!('primaryColorHex' in data) || (data.primaryColorHex is string && data.primaryColorHex.matches('^#[0-9A-Fa-f]{6}$'))) &&
+             (!('accentColorHex' in data) || (data.accentColorHex is string && data.accentColorHex.matches('^#[0-9A-Fa-f]{6}$'))) &&
+             data.telegramUrl is string && data.telegramUrl.size() <= 500 &&
+             data.whatsappUrl is string && data.whatsappUrl.size() <= 500 &&
+             data.contactEmail is string && data.contactEmail.size() <= 160 &&
+             (!('privacyPolicyUrl' in data) || (data.privacyPolicyUrl is string && data.privacyPolicyUrl.size() <= 500)) &&
+             (!('termsUrl' in data) || (data.termsUrl is string && data.termsUrl.size() <= 500)) &&
+             (!('aboutDescription' in data) || (data.aboutDescription is string && data.aboutDescription.size() <= 1000)) &&
+             (!('bannerTitle' in data) || (data.bannerTitle is string && data.bannerTitle.size() <= 100)) &&
+             (!('bannerSubtitle' in data) || (data.bannerSubtitle is string && data.bannerSubtitle.size() <= 140)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPopupSettings(data) {
+      return data.enabled is bool &&
+             data.heading is string && data.heading.size() >= 1 && data.heading.size() <= 120 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 400 &&
+             data.primaryButtonText is string && data.primaryButtonText.size() >= 1 && data.primaryButtonText.size() <= 60 &&
+             data.secondaryButtonText is string && data.secondaryButtonText.size() >= 1 && data.secondaryButtonText.size() <= 60 &&
+             data.destinationUrl is string && data.destinationUrl.size() <= 500 &&
+             data.frequency in ['first_launch', 'every_session', 'always'] &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminRole(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.role in ['super_admin', 'editor'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Institutions (public catalog for signed-in learners, admin-managed)
+    match /institutions/{institutionId} {
+      allow get: if isSignedIn() && isValidId(institutionId) && (existing().enabled == true || isAdmin());
+      allow list: if isSignedIn() && (existing().enabled == true || isAdmin());
+      allow create: if isAdmin() && isValidId(institutionId) &&
+                       isValidInstitution(incoming()) &&
+                       incoming().keys().hasAll(['name', 'description', 'websiteUrl', 'customTitle', 'categoryId', 'displayOrder', 'enabled', 'featured', 'trending', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'description', 'websiteUrl', 'customTitle', 'logoUrl', 'logoKey', 'categoryId', 'categoryName', 'tagline', 'highlights', 'displayOrder', 'enabled', 'featured', 'trending', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(institutionId) &&
+                       isValidInstitution(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'websiteUrl', 'customTitle', 'logoUrl', 'logoKey', 'categoryId', 'categoryName', 'tagline', 'highlights', 'displayOrder', 'enabled', 'featured', 'trending', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(institutionId);
+    }
+
+    // 2. Categories
+    match /categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId) && (existing().enabled == true || isAdmin());
+      allow list: if isSignedIn() && (existing().enabled == true || isAdmin());
+      allow create: if isAdmin() && isValidId(categoryId) &&
+                       isValidCategory(incoming()) &&
+                       incoming().keys().hasAll(['name', 'displayOrder', 'enabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'description', 'iconKey', 'displayOrder', 'enabled', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(categoryId) &&
+                       isValidCategory(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'iconKey', 'displayOrder', 'enabled', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    // 3. Users (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'appearanceMode', 'soundEnabled', 'notificationsEnabled', 'language', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'appearanceMode', 'soundEnabled', 'notificationsEnabled', 'language', 'createdAt', 'updatedAt']);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'appearanceMode', 'soundEnabled', 'notificationsEnabled', 'language', 'updatedAt']);
+      allow delete: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+
+      // Per-user read/dismissed notification states
+      match /notification_states/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(notificationId) &&
+                         incoming().notificationId == notificationId &&
+                         isValidNotificationState(incoming()) &&
+                         incoming().keys().hasAll(['notificationId', 'read', 'dismissed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['notificationId', 'read', 'dismissed', 'createdAt', 'updatedAt']);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(notificationId) &&
+                         isValidNotificationState(incoming()) &&
+                         incoming().notificationId == existing().notificationId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read', 'dismissed', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(notificationId);
+      }
+    }
+
+    // 4. Favorites (strictly user-owned)
+    match /favorites/{favoriteId} {
+      allow get: if isSignedIn() && isValidId(favoriteId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(favoriteId) &&
+                       incoming().userId == request.auth.uid &&
+                       isValidFavorite(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'institutionId', 'institutionName', 'websiteUrl', 'customTitle', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'institutionId', 'institutionName', 'institutionDescription', 'websiteUrl', 'customTitle', 'logoUrl', 'logoKey', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(favoriteId) &&
+                       existing().userId == request.auth.uid &&
+                       isValidFavorite(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().institutionId == existing().institutionId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['institutionName', 'institutionDescription', 'websiteUrl', 'customTitle', 'logoUrl', 'logoKey', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(favoriteId) && existing().userId == request.auth.uid;
+    }
+
+    // 5. Notifications (broadcast updates)
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (existing().enabled == true || isAdmin());
+      allow list: if isSignedIn() && (existing().enabled == true || isAdmin());
+      allow create: if isAdmin() && isValidId(notificationId) &&
+                       isValidNotificationItem(incoming()) &&
+                       incoming().keys().hasAll(['title', 'description', 'type', 'enabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'description', 'type', 'destinationUrl', 'institutionId', 'enabled', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(notificationId) &&
+                       isValidNotificationItem(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'type', 'destinationUrl', 'institutionId', 'enabled', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+
+    // 6. App Settings (singleton config document `global`)
+    match /app_settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(settingId) &&
+                               isValidAppSettings(incoming()) &&
+                               incoming().keys().hasAll(['appName', 'tagline', 'telegramUrl', 'whatsappUrl', 'contactEmail', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['appName', 'tagline', 'logoUrl', 'splashSoundEnabled', 'primaryColorHex', 'accentColorHex', 'telegramUrl', 'whatsappUrl', 'contactEmail', 'privacyPolicyUrl', 'termsUrl', 'aboutDescription', 'bannerTitle', 'bannerSubtitle', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // 7. Popup Settings (`whatsapp`, `telegram`)
+    match /popup_settings/{popupId} {
+      allow get: if isSignedIn() && isValidId(popupId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(popupId) &&
+                               isValidPopupSettings(incoming()) &&
+                               incoming().keys().hasAll(['enabled', 'heading', 'description', 'primaryButtonText', 'secondaryButtonText', 'destinationUrl', 'frequency', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['enabled', 'heading', 'description', 'primaryButtonText', 'secondaryButtonText', 'destinationUrl', 'frequency', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(popupId);
+    }
+
+    // 8. Admin Roles (strictly admin-only)
+    match /admin_roles/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(userId) &&
+                               isValidAdminRole(incoming()) &&
+                               incoming().keys().hasAll(['email', 'role', 'createdAt']) &&
+                               incoming().keys().hasOnly(['email', 'role', 'createdAt']);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}

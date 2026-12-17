@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: freestudy-admin-api
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FIRESTORE_DATABASE_ID
+        value: ai-studio-android-freestud-5df2cc25-86a7-46c9-9969-6a5cf48e6eae

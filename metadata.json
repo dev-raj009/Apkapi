@@ -1,0 +1,6 @@
+{
+  "name": "Free Study",
+  "description": "Free Study - Complete Android education app with institutions, WebView courses, favorites, notifications, settings, and Firebase-powered Next.js admin panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

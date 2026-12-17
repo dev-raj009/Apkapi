@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+:root {
+  --bg-cream: #fff5e8;
+  --card-cream: #fffaf3;
+  --primary-coffee: #542a18;
+  --dark-coffee: #32180f;
+  --golden-accent: #f3b52c;
+}
+
+body {
+  background-color: var(--bg-cream);
+  color: #28170f;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}

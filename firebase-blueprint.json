@@ -1,0 +1,196 @@
+{
+  "entities": {
+    "Institution": {
+      "title": "Institution",
+      "description": "Educational institution or learning portal featured in Free Study.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Display name of the institution" },
+        "description": { "type": "string", "description": "Short subtitle/description" },
+        "websiteUrl": { "type": "string", "description": "Trusted HTTPS URL for the WebView" },
+        "customTitle": { "type": "string", "description": "Custom WebView header title" },
+        "logoUrl": { "type": "string", "description": "Logo image URL or asset identifier" },
+        "logoKey": { "type": "string", "description": "Local fallback logo key" },
+        "categoryId": { "type": "string", "description": "Category ID reference" },
+        "categoryName": { "type": "string", "description": "Category display name" },
+        "tagline": { "type": "string", "description": "Hero tagline shown in pre-study view" },
+        "highlights": { "type": "array", "description": "Bounded list of up to 6 key highlights" },
+        "displayOrder": { "type": "integer", "description": "Sort order index" },
+        "enabled": { "type": "boolean", "description": "Whether the institution is active" },
+        "featured": { "type": "boolean", "description": "Whether shown in Popular Institutions" },
+        "trending": { "type": "boolean", "description": "Whether shown in Trending Resources" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["name", "description", "websiteUrl", "customTitle", "categoryId", "displayOrder", "enabled", "featured", "trending", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Study category grouping institutions and resources.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Category display name" },
+        "description": { "type": "string", "description": "Short category description" },
+        "iconKey": { "type": "string", "description": "Icon identifier" },
+        "displayOrder": { "type": "integer", "description": "Sort order index" },
+        "enabled": { "type": "boolean", "description": "Whether the category is visible" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["name", "displayOrder", "enabled", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Free Study user profile and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "User email address" },
+        "photoUrl": { "type": "string", "description": "Profile photo URL" },
+        "appearanceMode": { "type": "string", "enum": ["light", "dark", "system"], "description": "App theme mode" },
+        "soundEnabled": { "type": "boolean", "description": "Splash and UI sound effects enabled" },
+        "notificationsEnabled": { "type": "boolean", "description": "Notification alerts enabled" },
+        "language": { "type": "string", "enum": ["en", "hi"], "description": "Preferred UI language" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["userId", "displayName", "appearanceMode", "soundEnabled", "notificationsEnabled", "language", "createdAt", "updatedAt"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "User-saved favorite institution entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "institutionId": { "type": "string", "description": "Referenced institution document ID" },
+        "institutionName": { "type": "string", "description": "Cached institution name" },
+        "institutionDescription": { "type": "string", "description": "Cached institution subtitle" },
+        "websiteUrl": { "type": "string", "description": "Cached institution URL" },
+        "customTitle": { "type": "string", "description": "Cached WebView title" },
+        "logoUrl": { "type": "string", "description": "Cached logo URL" },
+        "logoKey": { "type": "string", "description": "Cached logo key" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["userId", "institutionId", "institutionName", "websiteUrl", "customTitle", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Global notification or study update published by admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Notification title" },
+        "description": { "type": "string", "description": "Notification body text" },
+        "type": { "type": "string", "enum": ["course", "exam", "tip", "announcement"], "description": "Notification icon type" },
+        "destinationUrl": { "type": "string", "description": "Optional target URL or institution ID" },
+        "institutionId": { "type": "string", "description": "Optional linked institution ID" },
+        "enabled": { "type": "boolean", "description": "Whether visible to users" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["title", "description", "type", "enabled", "createdAt", "updatedAt"]
+    },
+    "NotificationState": {
+      "title": "NotificationState",
+      "description": "Per-user read/dismissed state for a notification.",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string", "description": "Notification document ID" },
+        "read": { "type": "boolean", "description": "Whether user has read this notification" },
+        "dismissed": { "type": "boolean", "description": "Whether user deleted/dismissed this notification" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["notificationId", "read", "dismissed", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global Free Study app branding, contact, and social link configuration.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string", "description": "App display name" },
+        "tagline": { "type": "string", "description": "Brand tagline" },
+        "logoUrl": { "type": "string", "description": "Optional remote app logo URL" },
+        "splashSoundEnabled": { "type": "boolean", "description": "Global default for splash sound" },
+        "primaryColorHex": { "type": "string", "description": "Primary coffee hex color" },
+        "accentColorHex": { "type": "string", "description": "Golden accent hex color" },
+        "telegramUrl": { "type": "string", "description": "Official Telegram channel URL" },
+        "whatsappUrl": { "type": "string", "description": "Official WhatsApp channel URL" },
+        "contactEmail": { "type": "string", "description": "Support contact email" },
+        "privacyPolicyUrl": { "type": "string", "description": "Privacy policy URL" },
+        "termsUrl": { "type": "string", "description": "Terms and conditions URL" },
+        "aboutDescription": { "type": "string", "description": "About screen copy" },
+        "bannerTitle": { "type": "string", "description": "Featured banner headline" },
+        "bannerSubtitle": { "type": "string", "description": "Featured banner subtitle" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["appName", "tagline", "telegramUrl", "whatsappUrl", "contactEmail", "updatedAt"]
+    },
+    "PopupSettings": {
+      "title": "PopupSettings",
+      "description": "Admin-configurable WhatsApp or Telegram popup dialog settings.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "description": "Whether the popup is active" },
+        "heading": { "type": "string", "description": "Dialog heading" },
+        "description": { "type": "string", "description": "Dialog description" },
+        "primaryButtonText": { "type": "string", "description": "Primary CTA button text" },
+        "secondaryButtonText": { "type": "string", "description": "Secondary button text" },
+        "destinationUrl": { "type": "string", "description": "Official channel URL" },
+        "frequency": { "type": "string", "enum": ["first_launch", "every_session", "always"], "description": "Display frequency" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["enabled", "heading", "description", "primaryButtonText", "secondaryButtonText", "destinationUrl", "frequency", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Authorized admin record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Admin email" },
+        "role": { "type": "string", "enum": ["super_admin", "editor"], "description": "Admin role level" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/institutions/{institutionId}": {
+      "schema": { "$ref": "#/entities/Institution" },
+      "description": "Dynamic educational institutions and study portals."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Study categories for organizing institutions."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and local-synced preferences."
+    },
+    "/users/{userId}/notification_states/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationState" },
+      "description": "Per-user read/dismissed state for notifications."
+    },
+    "/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/Favorite" },
+      "description": "User-owned favorite institution bookmarks."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Study updates and announcements."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Global application settings document (e.g., global)."
+    },
+    "/popup_settings/{popupId}": {
+      "schema": { "$ref": "#/entities/PopupSettings" },
+      "description": "Configurable WhatsApp and Telegram popup settings."
+    },
+    "/admin_roles/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "RBAC admin role documents."
+    }
+  }
+}
